@@ -14,7 +14,7 @@ figures compute their own SVDs, filter steps, and QP/LP solutions. Shared numeri
 beside the figures that use them (`chapter4/svd.ts`, `chapter5/gauss.ts`, `chapter6/analysis.ts`,
 `chapter7/optimize.ts`).
 
-Chapters are pages at path routes: `…/chapter/<N>/`. Korean adds `?lang=ko`.
+Chapters are pages at path routes: `…/chapter/<N>/`. Korean pages are under `/ko/`.
 
 The repo name traces the course spine (proofs → linear algebra → least squares → factorizations →
 Kalman filter), but the notes cover **all seven chapters**, real analysis and optimization

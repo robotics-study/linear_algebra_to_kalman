@@ -2,25 +2,25 @@ import {Localized} from "../../../types/global";
 import chapters from "../chapters";
 import {CHAPTER_BLURBS, PARTS} from "../chapters/roadmap";
 import BrandLogo from "../../components/BrandLogo";
-import {useChapterNav} from "../../libs/nav";
+import {PageLinkProps, useChapterNav} from "../../libs/nav";
 import {useLang, useTr, pick} from "../../libs/i18n";
 
 const REPO = "https://github.com/robotics-study/linear_algebra_to_kalman"
 
-const ChapterCard = ({chapter, title, blurb, onOpen}: {
+const ChapterCard = ({chapter, title, blurb, link}: {
     chapter: number
     title: Localized
     blurb?: Localized
-    onOpen: () => void
+    link: PageLinkProps
 }) => {
     const {lang} = useLang()
     return (
-        <div className="doc-card clickable" role="button" tabIndex={0}
-             onClick={onOpen}
-             onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onOpen()}>
+        <div className="doc-card clickable"
+             onClick={link.onClick}>
             <div className="dc-head">
                 <span className="dc-num">{String(chapter).padStart(2, "0")}</span>
-                <span className="dc-title">{pick(lang, title)}</span>
+                {/* 클릭은 카드가 받는다. */}
+                <a className="dc-title" href={link.href}>{pick(lang, title)}</a>
             </div>
             {blurb && <p className="dc-blurb">{pick(lang, blurb)}</p>}
         </div>
@@ -28,7 +28,7 @@ const ChapterCard = ({chapter, title, blurb, onOpen}: {
 }
 
 const Home = () => {
-    const {go} = useChapterNav()
+    const {toChapter} = useChapterNav()
     const {lang} = useLang()
     const t = useTr()
     const ready = chapters.filter((c) => c.contents)
@@ -55,7 +55,7 @@ const Home = () => {
                     <span className="chip">Optimization</span>
                 </div>
                 <div className="lander-btns">
-                    <button className="btn btn-primary" onClick={() => go(first)}>{t("Start reading", "학습 시작")}</button>
+                    <a className="btn btn-primary" {...toChapter(first)}>{t("Start reading", "학습 시작")}</a>
                     <a className="btn btn-ghost" href={REPO} target="_blank" rel="noopener noreferrer">GitHub</a>
                 </div>
             </div>
@@ -79,7 +79,7 @@ const Home = () => {
                                 {inPart.map((c) => (
                                     <ChapterCard key={c.chapter} chapter={c.chapter} title={c.title}
                                                  blurb={blurbOf(c.chapter)}
-                                                 onOpen={() => go(c.chapter)}/>
+                                                 link={toChapter(c.chapter)}/>
                                 ))}
                             </div>
                         </div>
