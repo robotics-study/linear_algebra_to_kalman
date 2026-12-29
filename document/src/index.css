@@ -1326,25 +1326,6 @@ h3:hover .anchor {
     .brandcrumb {
         gap: 8px;
     }
-}
-
-/* 워드마크가 언어 토글 위로 넘치기 시작하는 폭부터 앞부분을 축약형으로 바꾼다. */
-@media (max-width: 560px) {
-    .brand .wm-long {
-        display: none;
-    }
-
-    .brand .wm-abbr {
-        display: inline;
-    }
-}
-
-/* 아주 좁은 폭에서는 허브 워드마크/구분자를 접고 로고만 허브 링크로 남긴다. */
-@media (max-width: 430px) {
-    .hub .wm,
-    .crumb-sep {
-        display: none;
-    }
 
     .sidebar {
         position: fixed;
@@ -1372,6 +1353,25 @@ h3:hover .anchor {
 
     .content {
         padding: 26px 20px 70px;
+    }
+}
+
+/* 워드마크가 언어 토글 위로 넘치기 시작하는 폭부터 앞부분을 축약형으로 바꾼다. */
+@media (max-width: 560px) {
+    .brand .wm-long {
+        display: none;
+    }
+
+    .brand .wm-abbr {
+        display: inline;
+    }
+}
+
+/* 아주 좁은 폭에서는 허브 워드마크/구분자를 접고 로고만 허브 링크로 남긴다. */
+@media (max-width: 430px) {
+    .hub .wm,
+    .crumb-sep {
+        display: none;
     }
 }
 
