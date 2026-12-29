@@ -91,7 +91,7 @@ readouts update, so the numbers you see are computed, not illustrated.
 
 ## Tech stack
 
-- **React 18** + **React Router 6** — SPA with path-based chapter routes (`/chapter/N/`)
+- **React 18** + **React Router 7** — SPA with path-based chapter routes (`/chapter/N/`)
 - **Vite 6** + **TypeScript** — build & dev server
 - **Tailwind CSS 3** — styling via CSS-variable design tokens
 - **Konva** + **react-konva** — 2D canvas figures
@@ -102,7 +102,7 @@ readouts update, so the numbers you see are computed, not illustrated.
 **Requirements**
 
 ```yaml
-node: ">= 18.20.4"
+node: ">= 20.19"
 yarn: ">= 1.22.21"
 ```
 
