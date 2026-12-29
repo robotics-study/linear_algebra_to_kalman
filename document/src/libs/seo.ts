@@ -1,6 +1,4 @@
-// SPA 라 챕터 전환은 페이지 리로드 없이 일어난다. 크롤러/링크 프리뷰가 현재 뷰를 반영하도록
-// document.title, description, Open Graph, canonical, hreflang, JSON-LD 를 클라이언트에서
-// 갱신한다. index.html 에 정적으로 심어 둔 태그를 찾아 값만 바꾸고, 없으면 만든다.
+// 페이지의 제목, 설명, Open Graph, canonical, hreflang, JSON-LD. index.html에 심어 둔 태그의 값을 바꾼다.
 // 설명문은 마케팅 문구가 아니라 학습 내용(주제·개념) 중심으로 쓴다.
 
 import {Lang, pick} from "./i18n";
@@ -23,50 +21,41 @@ const SOURCE_BOOK = {
     publisher: "University of Michigan",
 } as const
 
-function upsertMeta(attr: "name" | "property", key: string, content: string) {
-    let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`)
+const set = (tag: string, key: Attributes, value: Attributes) => {
+    const selector = tag + Object.entries(key).map(([k, v]) => `[${k}="${v}"]`).join("")
+    let el = document.head.querySelector(selector)
     if (!el) {
-        el = document.createElement("meta")
-        el.setAttribute(attr, key)
+        el = document.createElement(tag)
+        for (const [k, v] of Object.entries(key)) el.setAttribute(k, v)
         document.head.appendChild(el)
     }
-    el.setAttribute("content", content)
+    for (const [k, v] of Object.entries(value)) el.setAttribute(k, v)
 }
 
-function upsertLink(rel: string, href: string, hreflang?: string) {
-    const selector = hreflang
-        ? `link[rel="${rel}"][hreflang="${hreflang}"]`
-        : `link[rel="${rel}"]`
-    let el = document.head.querySelector<HTMLLinkElement>(selector)
-    if (!el) {
-        el = document.createElement("link")
-        el.rel = rel
-        if (hreflang) el.hreflang = hreflang
-        document.head.appendChild(el)
-    }
-    el.href = href
+const LONGEST = 160         // 검색 결과가 보통 보여 주는 설명의 길이
+
+// 앞에서부터 정한 길이에 들어가는 문장까지만 둔다. 문장은 중간에서 자르지 않는다.
+function opening(text: string): string {
+    const sentences = text.split(/(?<=\.)\s+(?=[A-Z가-힣])/)
+    let n = sentences.length
+    while (n > 1 && sentences.slice(0, n).join(" ").length > LONGEST) n--
+    return sentences.slice(0, n).join(" ")
 }
 
-function upsertJsonLd(id: string, data: object) {
-    let el = document.head.querySelector<HTMLScriptElement>(`script#${id}`)
-    if (!el) {
-        el = document.createElement("script")
-        el.id = id
-        el.type = "application/ld+json"
-        document.head.appendChild(el)
-    }
-    el.textContent = JSON.stringify(data)
+// 소개 뒤에, 정한 길이를 넘지 않을 만큼만 절 제목을 붙인다.
+function describe(lang: Lang, text: string, topics: string[]): string {
+    const intro = opening(text)
+    const label = lang === "ko" ? "주요 내용: " : "Topics: "
+    const join = (n: number) => `${intro} ${label}${topics.slice(0, n).join(", ")}.`.trim()
+    let n = topics.length
+    while (n > 0 && join(n).length > LONGEST) n--
+    return n > 0 ? join(n) : intro
 }
 
-function clamp(text: string, max = 155): string {
-    return text.length <= max ? text : text.slice(0, max - 1).trimEnd() + "…"
-}
-
-// 해시·잡다한 파라미터를 뺀 정규화 URL. 챕터는 /chapter/N/ 경로, 언어 변형은 ?lang=ko.
+// 해시·잡다한 파라미터를 뺀 정규화 URL. 챕터는 /chapter/N/ 경로, 한국어는 앞에 ko/를 붙인다.
 export function pageUrl(lang: Lang, chapter?: number): string {
     const path = chapter !== undefined ? `chapter/${chapter}/` : ""
-    const qs = lang === "ko" ? "?lang=ko" : ""
-    return `${ORIGIN}${BASE_PATH}${path}${qs}`
+    return `${ORIGIN}${BASE_PATH}${lang === "ko" ? "ko/" : ""}${path}`
 }
 
 declare global {
@@ -93,33 +82,44 @@ export interface PageMeta {
     chapter?: IChapterData
 }
 
-export function applyPageMeta({title, description, lang, chapter}: PageMeta) {
-    const desc = clamp(description)
-    const canonical = pageUrl(lang, chapter?.chapter)
-    document.title = title
-    document.documentElement.lang = lang
-    upsertMeta("name", "description", desc)
-    upsertMeta("property", "og:title", title)
-    upsertMeta("property", "og:description", desc)
-    upsertMeta("property", "og:url", canonical)
-    upsertMeta("property", "og:locale", lang === "ko" ? "ko_KR" : "en_US")
-    upsertMeta("name", "twitter:title", title)
-    upsertMeta("name", "twitter:description", desc)
-    upsertLink("canonical", canonical)
-    trackPageView(title)
-    // 언어별 대체 URL: 같은 챕터의 en/ko 쌍.
-    upsertLink("alternate", pageUrl("en", chapter?.chapter), "en")
-    upsertLink("alternate", pageUrl("ko", chapter?.chapter), "ko")
-    upsertLink("alternate", pageUrl("en", chapter?.chapter), "x-default")
-    // 페이지 구조화 데이터.
-    if (chapter) {
-        upsertJsonLd("page-jsonld", {
+type Attributes = Record<string, string>
+
+// 문서 머리글. 화면은 이 값으로 태그를 고치고, scripts/prerender.mjs는 같은 값을 HTML에 적는다.
+export interface Head {
+    title: string
+    lang: Lang
+    url: string
+    tags: Array<[tag: "meta" | "link", key: Attributes, value: Attributes]>
+    data: object
+}
+
+export function headOf({title, description, lang, chapter}: PageMeta): Head {
+    const url = pageUrl(lang, chapter?.chapter)
+    const [en, ko] = [pageUrl("en", chapter?.chapter), pageUrl("ko", chapter?.chapter)]
+    const [locale, other] = lang === "ko" ? ["ko_KR", "en_US"] : ["en_US", "ko_KR"]
+    const tags: Head["tags"] = [
+        ["meta", {name: "description"}, {content: description}],
+        ["meta", {property: "og:type"}, {content: chapter ? "article" : "website"}],
+        ["meta", {property: "og:locale"}, {content: locale}],
+        ["meta", {property: "og:locale:alternate"}, {content: other}],
+        ["meta", {property: "og:title"}, {content: title}],
+        ["meta", {property: "og:description"}, {content: description}],
+        ["meta", {property: "og:url"}, {content: url}],
+        ["meta", {name: "twitter:title"}, {content: title}],
+        ["meta", {name: "twitter:description"}, {content: description}],
+        ["link", {rel: "canonical"}, {href: url}],
+        ["link", {rel: "alternate", hreflang: "en"}, {href: en}],
+        ["link", {rel: "alternate", hreflang: "ko"}, {href: ko}],
+        ["link", {rel: "alternate", hreflang: "x-default"}, {href: en}],
+    ]
+    const data = chapter
+        ? {
             "@context": "https://schema.org",
             "@type": "TechArticle",
             headline: title,
-            description: desc,
+            description,
             inLanguage: lang,
-            url: canonical,
+            url,
             isPartOf: {
                 "@type": "WebSite",
                 name: SITE[lang],
@@ -127,14 +127,13 @@ export function applyPageMeta({title, description, lang, chapter}: PageMeta) {
             },
             about: (chapter.sections ?? []).map((s) => pick(lang, s)),
             isBasedOn: SOURCE_BOOK,
-        })
-    } else {
-        upsertJsonLd("page-jsonld", {
+        }
+        : {
             "@context": "https://schema.org",
             "@type": "LearningResource",
             name: SITE[lang],
-            description: desc,
-            url: canonical,
+            description,
+            url,
             inLanguage: ["en", "ko"],
             learningResourceType: "Study notes",
             about: [
@@ -145,18 +144,26 @@ export function applyPageMeta({title, description, lang, chapter}: PageMeta) {
                 "Contraction Mapping", "Compactness", "Convex Optimization",
             ],
             isBasedOn: SOURCE_BOOK,
-        })
-    }
+        }
+    return {title, lang, url, tags, data}
+}
+
+export function applyPageMeta(meta: PageMeta) {
+    const {title, lang, tags, data} = headOf(meta)
+    document.title = title
+    document.documentElement.lang = lang
+    for (const [tag, key, value] of tags) set(tag, key, value)
+    const script = document.getElementById("page-jsonld")
+    if (script) script.textContent = JSON.stringify(data)
+    trackPageView(title)
 }
 
 const HOME_DESC: Record<Lang, string> = {
     en:
-        "Study notes on Mathematics for Robotics (ROB 501): proof techniques, abstract linear " +
-        "algebra, inner product spaces and least squares, matrix factorizations, the Kalman " +
-        "filter, real analysis, and optimization.",
+        "Study notes on Mathematics for Robotics (ROB 501): proofs, linear algebra, least squares, matrix " +
+        "factorizations, the Kalman filter, real analysis and optimization.",
     ko:
-        "Mathematics for Robotics (ROB 501) 학습 노트: 증명 기법, 추상 선형대수, 내적 공간과 " +
-        "최소제곱, 행렬 분해, 칼만 필터, 실해석, 최적화.",
+        "Mathematics for Robotics (ROB 501) 학습 노트. 증명 기법, 추상 선형대수, 내적 공간과 최소제곱, 행렬 분해, 칼만 필터, 실해석, 최적화를 다룬다.",
 }
 
 // 챕터 → 페이지 메타. 설명은 챕터 한 줄 소개(내용 요약) + 주요 절 제목으로 만든다.
@@ -166,14 +173,11 @@ export function chapterMeta(lang: Lang, chapter?: IChapterData): PageMeta {
     }
     const title = pick(lang, chapter.title)
     const blurb = CHAPTER_BLURBS.find((b) => b.n === chapter.chapter)?.blurb
-    const topics = (chapter.sections ?? []).map((s) => pick(lang, s)).join(", ")
+    const topics = (chapter.sections ?? []).map((s) => pick(lang, s))
     const intro = blurb ? pick(lang, blurb) : ""
-    const body = lang === "ko"
-        ? `${intro} ${topics ? `주요 내용: ${topics}.` : ""}`.trim()
-        : `${intro} ${topics ? `Topics: ${topics}.` : ""}`.trim()
     return {
         title: `${title} · Ch.${chapter.chapter} · ${SITE[lang]}`,
-        description: body,
+        description: describe(lang, intro, topics),
         lang,
         chapter,
     }

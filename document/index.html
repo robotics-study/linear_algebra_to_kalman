@@ -2,22 +2,42 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <script>
+        // 예전 한국어 주소(?lang=ko)와, 한국어를 고른 적이 있거나 브라우저가 한국어인 방문을 /ko/ 주소로 보낸다.
+        // 본문이 보이기 전에 옮기도록 여기서 한다.
+        (function () {
+            var base = "%BASE_URL%".replace(/\/?$/, "/"), path = location.pathname;
+            if (path.indexOf(base) !== 0 || /^ko(\/|$)/.test(path.slice(base.length))) return;
+            var query = new URLSearchParams(location.search), lang = query.get("lang");
+            if (!lang) {
+                try {
+                    lang = localStorage.getItem("lak-lang");
+                } catch (e) {
+                    lang = null;
+                }
+            }
+            if (!/^ko/i.test(lang || navigator.language)) return;
+            query.delete("lang");
+            var rest = query.toString();
+            location.replace(base + "ko/" + path.slice(base.length) + (rest ? "?" + rest : "") + location.hash);
+        })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <!-- robotics-study.github.io 와 동일한 관절(joint) 모티프 파비콘: indigo→cyan 링크 -->
     <link rel="icon"
           href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect width='24' height='24' rx='6' fill='%230b1020'/%3E%3Cpath d='M4 19V11h8V5h8' stroke='%23818cf8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='4' cy='19' r='2.4' fill='%23818cf8'/%3E%3Ccircle cx='20' cy='5' r='2.4' fill='%2322d3ee'/%3E%3C/svg%3E"/>
     <title>Linear Algebra → Kalman · Study</title>
     <meta name="description"
-          content="Study notes on Mathematics for Robotics (ROB 501): proof techniques, abstract linear algebra, inner product spaces and least squares, matrix factorizations, the Kalman filter, real analysis, and optimization."/>
+          content="Study notes on Mathematics for Robotics (ROB 501): proofs, linear algebra, least squares, matrix factorizations, the Kalman filter, real analysis and optimization."/>
     <meta name="keywords"
           content="Mathematics for Robotics, ROB 501, Linear Algebra, Vector Space, Basis, Eigenvalue, Inner Product Space, Gram-Schmidt, Projection Theorem, Least Squares, QR Factorization, Singular Value Decomposition, SVD, LU Factorization, Cholesky, Probability, BLUE, Minimum Variance Estimator, Gaussian Random Vector, Kalman Filter, Extended Kalman Filter, Real Analysis, Contraction Mapping, Compactness, Convex Optimization, Quadratic Program, Linear Program, Jessy Grizzle"/>
     <meta name="author" content="robotics-study.github.io"/>
     <meta name="theme-color" content="#0b1020"/>
     <meta name="robots" content="index, follow"/>
     <link rel="canonical" href="https://robotics-study.github.io/linear_algebra_to_kalman/"/>
-    <!-- 언어별 대체 URL — 한국어는 ?lang=ko 쿼리로 표현된다. -->
+    <!-- 언어별 대체 URL. 한국어는 /ko/ 아래에 있다. -->
     <link rel="alternate" hreflang="en" href="https://robotics-study.github.io/linear_algebra_to_kalman/"/>
-    <link rel="alternate" hreflang="ko" href="https://robotics-study.github.io/linear_algebra_to_kalman/?lang=ko"/>
+    <link rel="alternate" hreflang="ko" href="https://robotics-study.github.io/linear_algebra_to_kalman/ko/"/>
     <link rel="alternate" hreflang="x-default" href="https://robotics-study.github.io/linear_algebra_to_kalman/"/>
 
     <!-- Open Graph / Twitter — 링크 공유 시 카드 미리보기. document.title 은 챕터 전환마다 갱신된다. -->
@@ -27,7 +47,7 @@
     <meta property="og:site_name" content="Linear Algebra → Kalman · Study"/>
     <meta property="og:title" content="Linear Algebra → Kalman · Study"/>
     <meta property="og:description"
-          content="Study notes on Mathematics for Robotics (ROB 501): proof techniques, abstract linear algebra, inner product spaces and least squares, matrix factorizations, the Kalman filter, real analysis, and optimization."/>
+          content="Study notes on Mathematics for Robotics (ROB 501): proofs, linear algebra, least squares, matrix factorizations, the Kalman filter, real analysis and optimization."/>
     <meta property="og:url" content="https://robotics-study.github.io/linear_algebra_to_kalman/"/>
     <meta property="og:image" content="https://robotics-study.github.io/linear_algebra_to_kalman/og-image.png"/>
     <meta property="og:image:type" content="image/png"/>
@@ -37,7 +57,7 @@
     <meta name="twitter:card" content="summary_large_image"/>
     <meta name="twitter:title" content="Linear Algebra → Kalman · Study"/>
     <meta name="twitter:description"
-          content="From proofs and abstract linear algebra to least squares, matrix factorizations, the Kalman filter, real analysis, and optimization."/>
+          content="Study notes on Mathematics for Robotics (ROB 501): proofs, linear algebra, least squares, matrix factorizations, the Kalman filter, real analysis and optimization."/>
     <meta name="twitter:image" content="https://robotics-study.github.io/linear_algebra_to_kalman/og-image.png"/>
     <meta name="twitter:image:alt" content="Linear Algebra to Kalman Filter study: a joint Gaussian and its conditional density"/>
 
@@ -47,7 +67,7 @@
             "@context": "https://schema.org",
             "@type": "LearningResource",
             "name": "Linear Algebra → Kalman · Study",
-            "description": "Study notes on Mathematics for Robotics (ROB 501): proof techniques, abstract linear algebra, inner product spaces and least squares, matrix factorizations, the Kalman filter, real analysis, and optimization.",
+            "description": "Study notes on Mathematics for Robotics (ROB 501): proofs, linear algebra, least squares, matrix factorizations, the Kalman filter, real analysis and optimization.",
             "url": "https://robotics-study.github.io/linear_algebra_to_kalman/",
             "inLanguage": ["en", "ko"],
             "learningResourceType": "Study notes",

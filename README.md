@@ -72,12 +72,12 @@ readouts update, so the numbers you see are computed, not illustrated.
 | 6  | Real Analysis: Limits and Extrema              | Open/closed sets, Cauchy sequences, contraction mapping, compactness and extrema | 6       |
 | 7  | Brief Remarks on Optimization                  | Convex sets and functions, quadratic programs, LPs for the 1-norm and max-norm   | 5       |
 
-> Chapters live at path URLs, e.g. `…/linear_algebra_to_kalman/chapter/2/`; Korean adds `?lang=ko`.
+> Chapters live at path URLs, e.g. `…/linear_algebra_to_kalman/chapter/2/`; Korean pages are under `/ko/`.
 > Section deep links use `#hash` anchors.
 
 ## Features
 
-- 🌏 **Bilingual** — every page in English and Korean (`?lang=ko`), with per-language metadata.
+- 🌏 **Bilingual** — every page in English and Korean (`/ko/…`), with per-language metadata.
 - 📐 **Statements and proofs as first-class blocks** — definitions, theorems, and collapsible
   proofs instead of a wall of prose.
 - 🕹️ **A figure per concept** — draggable, parameterized Konva canvases with live readouts.
@@ -85,7 +85,7 @@ readouts update, so the numbers you see are computed, not illustrated.
   every symbol is defined on the spot.
 - 🔍 **Search** — client-side index over all chapters and sections, in both languages.
 - 🌗 **Light / dark** — follows the system `prefers-color-scheme`.
-- 📈 **SEO-ready** — per-chapter prerendered HTML shells with baked titles, descriptions,
+- 📈 **SEO-ready** — every page is static HTML in both languages, with its text, title, description,
   canonical/hreflang links and JSON-LD, plus a generated `sitemap.xml` and `robots.txt`.
 - 📱 **Responsive** — mobile layout with a collapsible sidebar and full-screen figure modals.
 
@@ -118,7 +118,7 @@ yarn dev        # http://localhost:3000
 **Other scripts** (run inside `document/`)
 
 ```bash
-yarn build      # sitemap → vite build → per-chapter prerendered shells (document/dist)
+yarn build      # vite build → static pages in both languages and sitemap.xml (document/dist)
 yarn typecheck  # tsc --noEmit (vite build alone does not typecheck)
 yarn preview    # serve the production build locally
 ```
@@ -131,8 +131,7 @@ linear_algebra_to_kalman/
 │   ├── index.html                # base metadata, JSON-LD, analytics
 │   ├── vite.config.ts            # base path: /linear_algebra_to_kalman in production
 │   ├── scripts/
-│   │   ├── gen-sitemap.mjs       # sitemap.xml from the chapter list (runs before build)
-│   │   └── prerender.mjs         # dist/chapter/N/index.html shells (runs after build)
+│   │   └── prerender.mjs         # static pages and sitemap.xml (runs after build)
 │   └── src/
 │       ├── App.tsx               # routes: /, /chapter/:n
 │       ├── libs/                 # i18n, nav, seo, search, slug, theme helpers
@@ -154,15 +153,15 @@ Numerical routines the figures share live beside them: `chapter4/svd.ts` (one-si
 
 Pushing to `main` triggers `.github/workflows/deploy.yml`, which typechecks and builds
 `document/` and publishes `document/dist` with **GitHub Actions Pages**. The production base path
-is `/linear_algebra_to_kalman`, and the build emits `sitemap.xml`, `robots.txt`, per-chapter
-prerendered shells, and a `404.html` SPA fallback.
+is `/linear_algebra_to_kalman`, and the build emits `sitemap.xml`, `robots.txt`, the static
+pages, and a `404.html` SPA fallback.
 
 ## Contributing
 
 1. Fork the repo and create a feature branch (`feature/…`).
 2. Make changes under `document/`.
 3. Verify with `yarn build` **and** `yarn typecheck`, then check the affected chapter in the
-   browser (both `?lang=ko` and English, light and dark) for console errors.
+   browser (both `/ko/` and English, light and dark) for console errors.
 4. Open a PR against `robotics-study/linear_algebra_to_kalman` `main`.
 
 Authoring conventions — page section order, statement/proof blocks, figure rules, and the Korean
